@@ -1,0 +1,40 @@
+name: Checkout Service CI
+# 触发条件：代码推送到 GitHub 或提交 PR 时
+on:
+  push:
+    branches: [ main, master ]  # 只在推送到主分支时触发
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest  # CI 运行环境：GitHub 免费 Ubuntu 服务器
+    steps:
+      # 步骤 1：拉取 GitHub 仓库代码
+      - name: 拉取仓库代码
+        uses: actions/checkout@v4
+
+      # 步骤 2：配置 Python 环境（版本与本地一致）
+      - name: 配置 Python 3.11
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"  # 建议与本地开发环境 Python 版本一致
+          cache: "pip"  # 缓存依赖，加速下次构建
+
+      # 步骤 3：安装项目依赖
+      - name: 安装依赖包
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+
+      # 步骤 4：执行测试，生成 HTML 报告
+      - name: 运行测试并生成报告
+        run: pytest tests/ --html=test_report.html --self-contained-html
+
+      # 步骤 5：上传测试报告（失败也上传，方便排查）
+      - name: 上传测试报告
+        uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 测试报告
+          path: test_report.html
